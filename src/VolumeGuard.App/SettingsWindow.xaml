@@ -1,0 +1,140 @@
+<Window x:Class="VolumeGuard.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="设置" Width="520" Height="620" ResizeMode="NoResize"
+        WindowStyle="None" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource UiFont}">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0"
+                            GlassFrameThickness="0" CornerRadius="0" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Border Background="{StaticResource BgBrush}" BorderBrush="#2A3242" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="64" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="设置" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock Text="调整节奏与边界" Style="{StaticResource Label}" Margin="10,2,0,0"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <Button Style="{StaticResource IconButton}" Content="&#x2715;" FontSize="12" HorizontalAlignment="Right"
+                        AutomationProperties.AutomationId="SettingsClose"
+                        Margin="0,0,14,0" Click="Close_Click" />
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="22,2,22,0">
+                <StackPanel>
+                    <TextBlock Text="调节节奏" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentBrush}" Margin="0,6,0,10" />
+
+                    <Grid>
+                        <TextBlock Text="统计窗口" FontSize="12.5" />
+                        <TextBlock x:Name="WindowValue" HorizontalAlignment="Right" Style="{StaticResource Mono}"
+                                   FontSize="11.5" Foreground="{StaticResource DimBrush}" />
+                    </Grid>
+                    <Slider x:Name="WindowSlider" Style="{StaticResource HgSlider}" Minimum="0.4" Maximum="5"
+                            AutomationProperties.AutomationId="WindowSlider"
+                            TickFrequency="0.1" IsSnapToTickEnabled="True" Margin="0,2,0,0"
+                            ValueChanged="WindowSlider_ValueChanged" />
+                    <TextBlock Text="计算平均值的时间长度。越短反应越快，越长越稳。"
+                               Style="{StaticResource Label}" FontSize="10.5" />
+
+                    <Border Height="1" Background="#1E2532" Margin="0,14" />
+
+                    <Grid>
+                        <TextBlock Text="调节周期" FontSize="12.5" />
+                        <TextBlock x:Name="PeriodValue" HorizontalAlignment="Right" Style="{StaticResource Mono}"
+                                   FontSize="11.5" Foreground="{StaticResource DimBrush}" />
+                    </Grid>
+                    <Slider x:Name="PeriodSlider" Style="{StaticResource HgSlider}" Minimum="100" Maximum="1000"
+                            AutomationProperties.AutomationId="PeriodSlider"
+                            TickFrequency="50" IsSnapToTickEnabled="True" Margin="0,2,0,0"
+                            ValueChanged="PeriodSlider_ValueChanged" />
+                    <TextBlock Text="多久检查并调整一次。太频繁会让听感变得“毛躁”。"
+                               Style="{StaticResource Label}" FontSize="10.5" />
+
+                    <Border Height="1" Background="#1E2532" Margin="0,14" />
+
+                    <Grid>
+                        <TextBlock Text="每步最大变化" FontSize="12.5" />
+                        <TextBlock x:Name="StepValue" HorizontalAlignment="Right" Style="{StaticResource Mono}"
+                                   FontSize="11.5" Foreground="{StaticResource DimBrush}" />
+                    </Grid>
+                    <Slider x:Name="StepSlider" Style="{StaticResource HgSlider}" Minimum="0.5" Maximum="8"
+                            AutomationProperties.AutomationId="StepSlider"
+                            TickFrequency="0.5" IsSnapToTickEnabled="True" Margin="0,2,0,0"
+                            ValueChanged="StepSlider_ValueChanged" />
+                    <TextBlock Text="每次调整的音量幅度上限。越大收敛越快，但可能听出突变。"
+                               Style="{StaticResource Label}" FontSize="10.5" />
+
+                    <Border Height="1" Background="#1E2532" Margin="0,14" />
+
+                    <Grid>
+                        <TextBlock Text="低音确认时间" FontSize="12.5" />
+                        <TextBlock x:Name="LowHoldValue" HorizontalAlignment="Right" Style="{StaticResource Mono}"
+                                   FontSize="11.5" Foreground="{StaticResource DimBrush}" />
+                    </Grid>
+                    <Slider x:Name="LowHoldSlider" Style="{StaticResource HgSlider}" Minimum="0.5" Maximum="15"
+                            AutomationProperties.AutomationId="LowHoldSlider"
+                            TickFrequency="0.5" IsSnapToTickEnabled="True" Margin="0,2,0,0"
+                            ValueChanged="LowHoldSlider_ValueChanged" />
+                    <TextBlock Text="低于下限持续这么久才提升音量。应用声音可能短暂中断，计时不会因此清零。"
+                               Style="{StaticResource Label}" FontSize="10.5" TextWrapping="Wrap" />
+
+                    <TextBlock Text="静音与边界" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentBrush}" Margin="0,22,0,10" />
+
+                    <Grid>
+                        <TextBlock Text="静音门限" FontSize="12.5" />
+                        <TextBlock x:Name="GateValue" HorizontalAlignment="Right" Style="{StaticResource Mono}"
+                                   FontSize="11.5" Foreground="{StaticResource DimBrush}" />
+                    </Grid>
+                    <Slider x:Name="GateSlider" Style="{StaticResource HgSlider}" Minimum="-90" Maximum="-30"
+                            AutomationProperties.AutomationId="GateSlider"
+                            TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,2,0,0"
+                            ValueChanged="GateSlider_ValueChanged" />
+                    <TextBlock Text="声源低于这个电平就当作静音，不会为了“安静”而拼命提升音量。"
+                               Style="{StaticResource Label}" FontSize="10.5" />
+
+                    <Border Height="1" Background="#1E2532" Margin="0,16" />
+
+                    <CheckBox x:Name="RestoreChk" Style="{StaticResource DarkCheck}" Content="退出时恢复各应用原来的音量"
+                              AutomationProperties.AutomationId="RestoreChk"
+                              Margin="0,2,0,10" Checked="Options_Changed" Unchecked="Options_Changed" />
+                    <CheckBox x:Name="TrayChk" Style="{StaticResource DarkCheck}" Content="关闭主窗口时最小化到托盘"
+                              AutomationProperties.AutomationId="TrayChk"
+                              Margin="0,0,0,10" Checked="Options_Changed" Unchecked="Options_Changed" />
+                    <CheckBox x:Name="AutostartChk" Style="{StaticResource DarkCheck}" Content="开机自动启动"
+                              AutomationProperties.AutomationId="AutostartChk"
+                              Checked="Autostart_Changed" Unchecked="Autostart_Changed" />
+
+                    <TextBlock Style="{StaticResource Label}" FontSize="10.5" Margin="0,12,0,8"
+                               TextWrapping="Wrap"
+                               Text="托盘图标创建失败时，可双击程序目录里的“以管理员身份运行.cmd”，以普通桌面权限重新启动。" />
+
+                    <TextBlock Style="{StaticResource Label}" FontSize="10.5" Margin="0,18,0,8"
+                               TextWrapping="Wrap"
+                               Text="说明：调节的是 Windows 混音器里每个应用自己的音量，上限 100%。如果某个应用已经 100% 仍然偏小，就需要在系统总音量或应用内部音量里找空间。" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid Grid.Row="2" Margin="22,0">
+                <Button Content="恢复默认参数" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="DefaultsButton"
+                        VerticalAlignment="Center" Click="Defaults_Click" />
+                <Button Content="完成" Style="{StaticResource PrimaryButton}" Width="88" HorizontalAlignment="Right"
+                        AutomationProperties.AutomationId="DoneButton"
+                        VerticalAlignment="Center" Click="Close_Click" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

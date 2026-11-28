@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+testdata/
+*.user
+*.suo
+.vs/
+.nuget-packages/
+_tools/
+installer/Output/
+installer/min.*

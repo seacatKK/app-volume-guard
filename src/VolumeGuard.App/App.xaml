@@ -1,0 +1,52 @@
+<Application x:Class="VolumeGuard.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:VolumeGuard.App.UI"
+             xmlns:vm="clr-namespace:VolumeGuard.App.ViewModels"
+             xmlns:tb="clr-namespace:H.NotifyIcon;assembly=H.NotifyIcon.Wpf"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="UI/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <ui:BoolToVisibilityConverter x:Key="BoolToVis" />
+            <ui:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True" />
+
+            <ContextMenu x:Key="TrayMenu" x:Shared="False" Foreground="Black">
+                <MenuItem Command="{Binding ShowWindowCommand}">
+                    <MenuItem.Header>
+                        <TextBlock Text="打开主界面" Foreground="Black" FontSize="12" />
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Command="{Binding HideWindowCommand}">
+                    <MenuItem.Header>
+                        <TextBlock Text="关闭窗口" Foreground="Black" FontSize="12" />
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator />
+                <MenuItem Command="{Binding ToggleAutoCommand}">
+                    <MenuItem.Header>
+                        <TextBlock Text="切换自动平衡" Foreground="Black" FontSize="12" />
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator />
+                <MenuItem Command="{Binding ExitCommand}">
+                    <MenuItem.Header>
+                        <TextBlock Text="退出" Foreground="Black" FontSize="12" />
+                    </MenuItem.Header>
+                </MenuItem>
+            </ContextMenu>
+
+            <tb:TaskbarIcon x:Key="Taskbar"
+                            ToolTipText="音量平衡 VolumeGuard"
+                            IconSource="pack://application:,,,/Assets/VolumeGuard.ico"
+                            DoubleClickCommand="{Binding ShowWindowCommand}"
+                            ContextMenu="{StaticResource TrayMenu}">
+                <tb:TaskbarIcon.DataContext>
+                    <vm:TrayViewModel />
+                </tb:TaskbarIcon.DataContext>
+            </tb:TaskbarIcon>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
