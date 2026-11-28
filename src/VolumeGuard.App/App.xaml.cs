@@ -18,6 +18,7 @@ public partial class App : Application
 {
     private const int SwRestore = 9;
     private const string ShowEventName = @"Local\VolumeGuard.ShowWindow";
+    private const string MutexName = @"Local\VolumeGuard_SingleInstance";
     private const int WmHotkey = 0x0312;
     private const int HotkeyId = 0x5647;
     private const uint ModAlt = 0x1;
@@ -119,7 +120,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        _mutex = new Mutex(true, @"Local\VolumeGuard_SingleInstance", out bool created);
+        _mutex = new Mutex(true, MutexName, out bool created);
         if (!created)
         {
             // 第二次启动：把已经在运行的实例叫出来（托盘图标找不到时的兜底入口）

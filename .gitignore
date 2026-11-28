@@ -9,3 +9,5 @@ testdata/
 _tools/
 installer/Output/
 installer/min.*
+
+app-volume-guard*.zip

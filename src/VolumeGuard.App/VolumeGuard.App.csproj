@@ -12,7 +12,7 @@
     <RootNamespace>VolumeGuard.App</RootNamespace>
     <ApplicationIcon>Assets\VolumeGuard.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.6.0</Version>
+    <Version>1.6.1</Version>
     <Product>音量平衡</Product>
     <Company>VolumeGuard</Company>
     <Description>按应用自动平衡音量的 Windows 小工具</Description>

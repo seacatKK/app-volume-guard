@@ -5,7 +5,7 @@
 !include "FileFunc.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "1.6.0"
+  !define APP_VERSION "1.6.1"
 !endif
 
 !define APP_NAME "音量平衡"

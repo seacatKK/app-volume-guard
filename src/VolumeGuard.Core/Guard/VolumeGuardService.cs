@@ -108,6 +108,9 @@ public sealed class VolumeGuardService : IDisposable
     private readonly AudioEngine _audio = new();
     private readonly Dictionary<string, AppRuntime> _runtimes = new(StringComparer.OrdinalIgnoreCase);
     private readonly GuardSettings _settings;
+    private readonly List<string> _displayOrder = new();
+    private long _lastSortMs;
+    private const long SortIntervalMs = 3000;
 
     private sealed class AppRuntime
     {
@@ -124,6 +127,9 @@ public sealed class VolumeGuardService : IDisposable
         public long LastAudibleMs;
         public long LowAccumMs;
         public long HighAccumMs;
+        public long LastSoundMs;
+        public long LastActivityMs;
+        public double SoundScore;
         public double BandMinDb = -28;
         public double BandMaxDb = -18;
         public AppControlMode Mode = AppControlMode.Auto;
@@ -259,6 +265,7 @@ public sealed class VolumeGuardService : IDisposable
                     OriginalVolume = r.Volume,
                     HasOriginal = true,
                     LastControlMs = now - _settings.ControlIntervalMs,
+                    LastActivityMs = now,
                     Mode = _settings.GetAppMode(r.Key),
                 };
                 _runtimes[r.Key] = rt;
@@ -288,6 +295,20 @@ public sealed class VolumeGuardService : IDisposable
                 ? Math.Sqrt(Math.Max(0, rt.EnergySum / rt.Window.Count))
                 : 0;
 
+            // 最近发声活跃度：持续发声加分，安静时按 8 秒时间常数衰减。
+            // 只用于列表排序，不参与音量控制。
+            long activityElapsed = now - rt.LastActivityMs;
+            if (activityElapsed > 0)
+            {
+                rt.SoundScore *= Math.Exp(-activityElapsed / 8000.0);
+                rt.LastActivityMs = now;
+            }
+            if (!r.Muted && Db(rt.SourceRms) >= _settings.SilenceGateDb)
+            {
+                rt.SoundScore = Math.Min(60, rt.SoundScore + Math.Min(1.0, activityElapsed / 1000.0));
+                rt.LastSoundMs = now;
+            }
+
             if (now - rt.LastControlMs >= _settings.ControlIntervalMs)
             {
                 rt.LastControlMs = now;
@@ -300,6 +321,9 @@ public sealed class VolumeGuardService : IDisposable
         // 进程消失后保留 10 分钟状态（短时间内重开可延续）
         foreach (var key in _runtimes.Where(kv => now - kv.Value.LastSeenMs > 600_000).Select(kv => kv.Key).ToList())
             _runtimes.Remove(key);
+
+        if (now - _lastSortMs >= SortIntervalMs)
+            UpdateDisplayOrder(readings, now);
 
         var snap = new GuardSnapshot
         {
@@ -352,7 +376,42 @@ public sealed class VolumeGuardService : IDisposable
             LastAction = null;
         }
 
+        ApplyDisplayOrder(snap);
         return snap;
+    }
+
+    /// <summary>每 3 秒按“最近发声活跃度”重排一次，避免列表每帧跳动。</summary>
+    private void UpdateDisplayOrder(List<AppReading> readings, long now)
+    {
+        _lastSortMs = now;
+        _displayOrder.Clear();
+
+        foreach (var r in readings
+                     .OrderByDescending(r => _runtimes.TryGetValue(r.Key, out var rt) ? rt.SoundScore : 0)
+                     .ThenByDescending(r => _runtimes.TryGetValue(r.Key, out var rt) ? rt.LastSoundMs : 0)
+                     .ThenByDescending(r => _runtimes.TryGetValue(r.Key, out var rt) &&
+                                            rt.Mode is AppControlMode.Auto or AppControlMode.LimitOnly)
+                     .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            _displayOrder.Add(r.Key);
+        }
+    }
+
+    private void ApplyDisplayOrder(GuardSnapshot snap)
+    {
+        if (_displayOrder.Count == 0) return;
+
+        var index = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < _displayOrder.Count; i++)
+            index[_displayOrder[i]] = i;
+
+        snap.Apps.Sort((a, b) =>
+        {
+            int ia = index.TryGetValue(a.Key, out int i1) ? i1 : int.MaxValue;
+            int ib = index.TryGetValue(b.Key, out int i2) ? i2 : int.MaxValue;
+            if (ia != ib) return ia.CompareTo(ib);
+            return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+        });
     }
 
     private void Control(AppReading r, AppRuntime rt, long now)

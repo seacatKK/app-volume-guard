@@ -213,31 +213,40 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void UpdateApps(GuardSnapshot snap)
     {
-        bool rebuild = Apps.Count != snap.Apps.Count;
-        if (!rebuild)
+        int before = Apps.Count;
+        var wanted = snap.Apps.Select(a => a.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // 先移除已经退出的应用，保留现有行的控件状态，避免整表重建闪烁
+        for (int i = Apps.Count - 1; i >= 0; i--)
         {
-            for (int i = 0; i < Apps.Count; i++)
-            {
-                if (Apps[i].Key != snap.Apps[i].Key) { rebuild = true; break; }
-            }
+            if (!wanted.Contains(Apps[i].Key)) Apps.RemoveAt(i);
         }
 
-        if (rebuild)
+        var byKey = Apps.ToDictionary(a => a.Key, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < snap.Apps.Count; i++)
         {
-            Apps.Clear();
-            foreach (var a in snap.Apps)
-                Apps.Add(new AppRowViewModel(
+            var a = snap.Apps[i];
+            if (!byKey.TryGetValue(a.Key, out var row))
+            {
+                row = new AppRowViewModel(
                     a,
                     PresetOptions,
                     SetAppMode,
                     key => _service.ResetApp(key),
-                    SetAppPreset));
-            OnPropertyChanged(nameof(HasApps));
+                    SetAppPreset);
+                byKey[a.Key] = row;
+                Apps.Insert(i, row);
+            }
+            else
+            {
+                int current = Apps.IndexOf(row);
+                if (current != i) Apps.Move(current, i);
+            }
+            row.Update(a);
         }
-        else
-        {
-            for (int i = 0; i < Apps.Count; i++) Apps[i].Update(snap.Apps[i]);
-        }
+
+        if (Apps.Count != before) OnPropertyChanged(nameof(HasApps));
     }
 
     private void SetAppMode(string key, AppControlMode mode) => _service.SetAppMode(key, mode);

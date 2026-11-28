@@ -59,6 +59,7 @@ public sealed class AudioEngine : IDisposable
     {
         public string Name = "";
         public string? Path;
+        public bool Exists;
         public long AtMs;
     }
 
@@ -134,7 +135,15 @@ public sealed class AudioEngine : IDisposable
                     Marshal.FreeCoTaskMem(sidPtr);
                     if (string.IsNullOrEmpty(instanceId)) continue;
 
-                    var (name, path) = ResolveProcess(pid, nowMs);
+                    var (name, path, exists) = ResolveProcess(pid, nowMs);
+                    // 进程已退出，或者只能拿到 PID、连进程名都解析不出来：
+                    // 这类会话通常是僵尸会话，不要让它占用列表。
+                    if (!exists || name.StartsWith("PID ", StringComparison.Ordinal))
+                    {
+                        _sessions.Remove(instanceId);
+                        continue;
+                    }
+
                     string appKey = !string.IsNullOrEmpty(path)
                         ? path!.ToLowerInvariant()
                         : ("pid:" + name.ToLowerInvariant());
@@ -227,47 +236,90 @@ public sealed class AudioEngine : IDisposable
         }
     }
 
-    private (string name, string? path) ResolveProcess(uint pid, long nowMs)
+    private (string name, string? path, bool exists) ResolveProcess(uint pid, long nowMs)
     {
-        if (_processCache.TryGetValue(pid, out var cached) && nowMs - cached.AtMs < 5000)
-            return (cached.Name, cached.Path);
+        if (_processCache.TryGetValue(pid, out var cached) && nowMs - cached.AtMs < 2000)
+            return (cached.Name, cached.Path, cached.Exists);
 
         string name = "PID " + pid;
         string? path = null;
-        try
-        {
-            using var p = Process.GetProcessById((int)pid);
-            name = p.ProcessName;
-        }
-        catch { }
+        bool exists = false;
 
-        try
+        IntPtr h = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+        if (h == IntPtr.Zero)
         {
-            path = QueryImagePath(pid);
-            if (!string.IsNullOrEmpty(path))
+            // 5 = 拒绝访问：进程还在，只是受保护/权限不足；87 = 参数无效：进程已退出。
+            int error = Marshal.GetLastWin32Error();
+            exists = error == 5;
+            if (exists)
             {
-                var fileName = System.IO.Path.GetFileNameWithoutExtension(path);
-                if (!string.IsNullOrEmpty(fileName)) name = fileName!;
+                try
+                {
+                    using var p = Process.GetProcessById((int)pid);
+                    if (p.HasExited)
+                    {
+                        exists = false;
+                    }
+                    else
+                    {
+                        name = p.ProcessName;
+                    }
+                }
+                catch (ArgumentException)
+                {
+                    exists = false;
+                }
+                catch (InvalidOperationException)
+                {
+                    exists = false;
+                }
+                catch
+                {
+                    // 受保护进程取不到详情，但 OpenProcess 的拒绝访问说明它仍存在
+                }
             }
         }
-        catch { }
+        else
+        {
+            try
+            {
+                path = QueryImagePath(h);
+                if (!string.IsNullOrEmpty(path))
+                {
+                    var fileName = System.IO.Path.GetFileNameWithoutExtension(path);
+                    if (!string.IsNullOrEmpty(fileName)) name = fileName!;
+                }
+                exists = true;
+            }
+            finally
+            {
+                CloseHandle(h);
+            }
+        }
 
-        _processCache[pid] = new ProcessInfoCache { Name = name, Path = path, AtMs = nowMs };
-        return (name, path);
+        _processCache[pid] = new ProcessInfoCache
+        {
+            Name = name,
+            Path = path,
+            Exists = exists,
+            AtMs = nowMs,
+        };
+        return (name, path, exists);
     }
 
-    private static string? QueryImagePath(uint pid)
+    private static string? QueryImagePath(IntPtr h)
     {
-        IntPtr h = OpenProcess(ProcessQueryLimitedInformation, false, pid);
-        if (h == IntPtr.Zero) return null;
         try
         {
             var sb = new StringBuilder(1024);
             int size = sb.Capacity;
             if (QueryFullProcessImageName(h, 0, sb, ref size)) return sb.ToString(0, size);
-            return null;
         }
-        finally { CloseHandle(h); }
+        catch
+        {
+            // 进程刚好退出或路径读取失败
+        }
+        return null;
     }
 
     // ── 读 ───────────────────────────────────────────────────────────────────

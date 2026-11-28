@@ -43,6 +43,36 @@ if (ArgIndex("--setvol") >= 0)
     return;
 }
 
+if (ArgIndex("--watch") >= 0)
+{
+    double seconds = 10;
+    int wi = ArgIndex("--watch");
+    if (wi + 1 < args.Length && double.TryParse(args[wi + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out double sec))
+        seconds = sec;
+
+    var settings = new GuardSettings { AutoSave = false, StartMonitoring = false };
+    settings.Normalize();
+    using var service = new VolumeGuardService(settings);
+
+    Console.WriteLine("=== 列表监控（只读，不调音量） ===");
+    long t0 = Environment.TickCount64;
+    long lastPrint = 0;
+    while (Environment.TickCount64 - t0 < seconds * 1000)
+    {
+        var snap = service.Poll();
+        long now = Environment.TickCount64;
+        if (now - lastPrint >= 1000)
+        {
+            lastPrint = now;
+            Console.WriteLine($"t={(now - t0) / 1000.0,5:F1}s  " +
+                string.Join(" | ", snap.Apps.Select(a => $"{a.Name}({a.Mode})")));
+        }
+        Thread.Sleep(50);
+    }
+    Console.WriteLine("done");
+    return;
+}
+
 if (ArgIndex("--auto") >= 0)
 {
     double seconds = 15;
