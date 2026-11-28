@@ -12,7 +12,7 @@
 
 ## 运行
 
-需要 **.NET 8 Desktop Runtime**（本机已装 SDK，可直接跑）。
+需要 **.NET 8 Desktop Runtime**。
 
 ```
 dist\VolumeGuard.exe
